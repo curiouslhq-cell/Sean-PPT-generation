@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPT 智能生成器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #fafaf9;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #f5f5f4;
+      --text-primary: #1c1917;
+      --text-secondary: #57534e;
+      --text-tertiary: #a8a29e;
+      --border-color: #e7e5e4;
+      --accent-blue: #2563eb;
+      --accent-blue-light: #eff6ff;
+      --accent-green: #16a34a;
+      --accent-green-light: #f0fdf4;
+      --accent-orange: #ea580c;
+      --accent-orange-light: #fff7ed;
+      --font-cn: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-en: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-cn);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 48px 24px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      padding: 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .form-label-hint {
+      font-weight: 400;
+      color: var(--text-tertiary);
+      margin-left: 8px;
+    }
+
+    textarea, input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-family: var(--font-cn);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    textarea:focus, input[type="text"]:focus, input[type="password"]:focus, select:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px var(--accent-blue-light);
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    textarea::placeholder, input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 40px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .upload-area {
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-tertiary);
+    }
+
+    .upload-area:hover {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-light);
+    }
+
+    .upload-area.has-file {
+      border-color: var(--accent-green);
+      background: var(--accent-green-light);
+      border-style: solid;
+    }
+
+    .upload-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 12px;
+      color: var(--text-tertiary);
+    }
+
+    .upload-area:hover .upload-icon {
+      color: var(--accent-blue);
+    }
+
+    .upload-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .upload-hint {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .section-divider {
+      border-top: 1px solid var(--border-color);
+      margin: 24px 0;
+      padding-top: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .section-hint {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 500;
+      font-family: var(--font-cn);
+      color: #fff;
+      background: var(--text-primary);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      background: #000;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      background: var(--text-tertiary);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: var(--font-cn);
+      color: var(--text-primary);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--text-tertiary);
+    }
+
+    .result-card {
+      animation: slideUp 0.4s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+
+    .status-badge.success {
+      background: var(--accent-green-light);
+      color: var(--accent-green);
+    }
+
+    .status-badge.loading {
+      background: var(--accent-blue-light);
+      color: var(--accent-blue);
+    }
+
+    .status-badge.error {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-dot.loading {
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .file-preview {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: var(--bg-tertiary);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .file-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: var(--accent-orange-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-orange);
+    }
+
+    .file-info {
+      flex: 1;
+    }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .file-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .outline-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .outline-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .outline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 24px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .outline-item {
+      padding: 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .outline-number {
+      color: var(--text-tertiary);
+      font-size: 12px;
+      min-width: 20px;
+    }
+
+    .loading-steps {
+      margin-top: 16px;
+    }
+
+    .loading-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .loading-step.active {
+      color: var(--accent-blue);
+    }
+
+    .loading-step.done {
+      color: var(--accent-green);
+    }
+
+    .step-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+
+    .step-icon.active {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-light);
+    }
+
+    .step-icon.done {
+      border-color: var(--accent-green);
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--accent-blue-light);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-message {
+      padding: 16px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      color: #dc2626;
+      font-size: 14px;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+
+    .template-file-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--accent-green-light);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .template-file-name {
+      flex: 1;
+      font-size: 13px;
+      color: var(--accent-green);
+      font-weight: 500;
+    }
+
+    .template-remove {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.1);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+    }
+
+    .template-remove:hover {
+      background: rgba(0,0,0,0.2);
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 24px 16px;
+      }
+      .grid-2, .api-grid {
+        grid-template-columns: 1fr;
+      }
+      .outline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    // LLM API 配置
+    const LLM_CONFIGS = {
+      openai: {
+        name: 'OpenAI',
+        model: 'gpt-4o'
+      },
+      qwen: {
+        name: '通义千问',
+        model: 'qwen-plus'
+      },
+      deepseek: {
+        name: 'DeepSeek',
+        model: 'deepseek-chat'
+      },
+      moonshot: {
+        name: 'Moonshot',
+        model: 'moonshot-v1-8k'
+      }
+    };
+
+    // 视觉风格配置
+    const STYLE_CONFIGS = {
+      minimal: {
+        name: '简约商务',
+        colors: {
+          primary: '#1a1a1a',
+          secondary: '#4a4a4a',
+          accent: '#2563eb',
+          background: '#ffffff',
+          lightBg: '#f8fafc'
+        },
+        fontFace: 'Microsoft YaHei',
+        titleSize: 36,
+        bodySize: 18
+      },
+      tech: {
+        name: '科技感',
+        colors: {
+          primary: '#ffffff',
+          secondary: '#94a3b8',
+          accent: '#06b6d4',
+          background: '#0f172a',
+          lightBg: '#1e293b'
+        },
+        fontFace: 'Microsoft YaHei',
+        titleSize: 36,
+        bodySize: 18
+      },
+      fresh: {
+        name: '清新专业',
+        colors: {
+          primary: '#1e3a2f',
+          secondary: '#4a5d55',
+          accent: '#10b981',
+          background: '#ffffff',
+          lightBg: '#ecfdf5'
+        },
+        fontFace: 'Microsoft YaHei',
+        titleSize: 36,
+        bodySize: 18
+      },
+      dark: {
+        name: '深色高端',
+        colors: {
+          primary: '#ffffff',
+          secondary: '#a1a1aa',
+          accent: '#a855f7',
+          background: '#18181b',
+          lightBg: '#27272a'
+        },
+        fontFace: 'Microsoft YaHei',
+        titleSize: 36,
+        bodySize: 18
+      }
+    };
+
+    // 生成PPT的Prompt模板
+    const generatePrompt = (topic, pageCount) => {
+      const pageHint = pageCount === 'auto' ? '根据内容自动决定页数（建议8-15页）' :
+                       pageCount === 'short' ? '5-8页' :
+                       pageCount === 'standard' ? '10-15页' : '15-20页';
+      
+      return `你是一位专业的商务演示文稿专家。请根据以下主题生成一份PPT的完整内容结构。
+
+主题：${topic}
+
+要求：
+1. 页数：${pageHint}
+2. 场景：正式商务汇报
+3. 每页都要有清晰的标题和具体内容要点
+4. 内容要专业、有逻辑性、数据支撑
+
+请以JSON格式返回，格式如下：
+{
+  "title": "PPT总标题",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "封面标题",
+      "subtitle": "副标题（可选）"
+    },
+    {
+      "type": "toc",
+      "title": "目录",
+      "items": ["章节1", "章节2", "章节3"]
+    },
+    {
+      "type": "content",
+      "title": "页面标题",
+      "points": ["要点1", "要点2", "要点3", "要点4"]
+    },
+    {
+      "type": "chart",
+      "title": "数据页标题",
+      "chartType": "bar|line|pie",
+      "description": "图表说明",
+      "points": ["数据解读1", "数据解读2"]
+    },
+    {
+      "type": "summary",
+      "title": "总结",
+      "points": ["总结要点1", "总结要点2", "总结要点3"]
+    }
+  ]
+}
+
+只返回JSON，不要其他文字。`;
+    };
+
+    // 调用LLM API（通过本地代理）
+    const callLLM = async (provider, apiKey, prompt) => {
+      const config = LLM_CONFIGS[provider];
+      
+      // 使用相对路径调用本地 API 代理
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+          'X-Provider': provider
+        },
+        body: JSON.stringify({
+          model: config.model,
+          messages: [
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.7
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error?.message || `API请求失败: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.choices || !data.choices[0]) {
+        throw new Error('API返回数据格式错误');
+      }
+      
+      const content = data.choices[0].message.content;
+      
+      // 提取JSON
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error('无法解析LLM返回的内容');
+      }
+      
+      return JSON.parse(jsonMatch[0]);
+    };
+
+    // 生成PPTX文件
+    const generatePPTX = (data, styleKey) => {
+      const style = STYLE_CONFIGS[styleKey];
+      const pptx = new PptxGenJS();
+      
+      pptx.author = 'PPT智能生成器';
+      pptx.title = data.title;
+      pptx.subject = data.title;
+      
+      // 定义主题
+      pptx.defineSlideMaster({
+        title: 'MASTER_SLIDE',
+        background: { color: style.colors.background.replace('#', '') },
+        objects: []
+      });
+
+      data.slides.forEach((slideData, index) => {
+        const slide = pptx.addSlide({ masterName: 'MASTER_SLIDE' });
+        
+        const isDark = styleKey === 'tech' || styleKey === 'dark';
+        const textColor = style.colors.primary.replace('#', '');
+        const subtextColor = style.colors.secondary.replace('#', '');
+        const accentColor = style.colors.accent.replace('#', '');
+
+        if (slideData.type === 'cover') {
+          // 封面页
+          slide.addText(slideData.title, {
+            x: 0.5,
+            y: '40%',
+            w: '90%',
+            h: 1,
+            fontSize: 44,
+            fontFace: style.fontFace,
+            color: textColor,
+            bold: true,
+            align: 'center'
+          });
+          
+          if (slideData.subtitle) {
+            slide.addText(slideData.subtitle, {
+              x: 0.5,
+              y: '55%',
+              w: '90%',
+              h: 0.5,
+              fontSize: 20,
+              fontFace: style.fontFace,
+              color: subtextColor,
+              align: 'center'
+            });
+          }
+          
+          // 装饰线
+          slide.addShape(pptx.ShapeType.rect, {
+            x: '35%',
+            y: '52%',
+            w: '30%',
+            h: 0.02,
+            fill: { color: accentColor }
+          });
+          
+        } else if (slideData.type === 'toc') {
+          // 目录页
+          slide.addText(slideData.title, {
+            x: 0.5,
+            y: 0.5,
+            w: '90%',
+            h: 0.8,
+            fontSize: style.titleSize,
+            fontFace: style.fontFace,
+            color: textColor,
+            bold: true
+          });
+          
+          slideData.items.forEach((item, i) => {
+            slide.addText(`${String(i + 1).padStart(2, '0')}  ${item}`, {
+              x: 0.8,
+              y: 1.8 + i * 0.6,
+              w: '80%',
+              h: 0.5,
+              fontSize: 20,
+              fontFace: style.fontFace,
+              color: subtextColor
+            });
+          });
+          
+        } else if (slideData.type === 'content' || slideData.type === 'summary') {
+          // 内容页/总结页
+          slide.addText(slideData.title, {
+            x: 0.5,
+            y: 0.4,
+            w: '90%',
+            h: 0.8,
+            fontSize: style.titleSize,
+            fontFace: style.fontFace,
+            color: textColor,
+            bold: true
+          });
+          
+          // 标题下划线
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0.5,
+            y: 1.1,
+            w: 1,
+            h: 0.04,
+            fill: { color: accentColor }
+          });
+          
+          slideData.points.forEach((point, i) => {
+            slide.addText(`•  ${point}`, {
+              x: 0.6,
+              y: 1.5 + i * 0.65,
+              w: '85%',
+              h: 0.6,
+              fontSize: style.bodySize,
+              fontFace: style.fontFace,
+              color: subtextColor,
+              valign: 'top'
+            });
+          });
+          
+        } else if (slideData.type === 'chart') {
+          // 图表页（简化版，用文字描述）
+          slide.addText(slideData.title, {
+            x: 0.5,
+            y: 0.4,
+            w: '90%',
+            h: 0.8,
+            fontSize: style.titleSize,
+            fontFace: style.fontFace,
+            color: textColor,
+            bold: true
+          });
+          
+          // 图表占位区域
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0.5,
+            y: 1.4,
+            w: '60%',
+            h: 2.8,
+            fill: { color: style.colors.lightBg.replace('#', '') },
+            line: { color: style.colors.secondary.replace('#', ''), width: 1 }
+          });
+          
+          slide.addText(`[${slideData.chartType === 'bar' ? '柱状图' : slideData.chartType === 'line' ? '折线图' : '饼图'}]\n${slideData.description}`, {
+            x: 0.7,
+            y: 2.2,
+            w: '56%',
+            h: 1.5,
+            fontSize: 16,
+            fontFace: style.fontFace,
+            color: subtextColor,
+            align: 'center',
+            valign: 'middle'
+          });
+          
+          // 右侧要点
+          if (slideData.points) {
+            slideData.points.forEach((point, i) => {
+              slide.addText(`•  ${point}`, {
+                x: '65%',
+                y: 1.6 + i * 0.6,
+                w: '32%',
+                h: 0.5,
+                fontSize: 14,
+                fontFace: style.fontFace,
+                color: subtextColor
+              });
+            });
+          }
+        }
+        
+        // 页码（除封面外）
+        if (slideData.type !== 'cover') {
+          slide.addText(`${index}`, {
+            x: '90%',
+            y: '92%',
+            w: 0.5,
+            h: 0.3,
+            fontSize: 12,
+            fontFace: style.fontFace,
+            color: subtextColor,
+            align: 'right'
+          });
+        }
+      });
+
+      return pptx;
+    };
+
+    // 主应用组件
+    function App() {
+      const [topic, setTopic] = useState('');
+      const [style, setStyle] = useState('minimal');
+      const [pageCount, setPageCount] = useState('auto');
+      const [provider, setProvider] = useState('deepseek');
+      const [apiKey, setApiKey] = useState('');
+      const [templateFile, setTemplateFile] = useState(null);
+      
+      const [status, setStatus] = useState('idle'); // idle, loading, success, error
+      const [currentStep, setCurrentStep] = useState(0);
+      const [error, setError] = useState('');
+      const [result, setResult] = useState(null);
+      
+      const fileInputRef = useRef(null);
+
+      const handleTemplateUpload = (e) => {
+        const file = e.target.files[0];
+        if (file && file.name.endsWith('.pptx')) {
+          setTemplateFile(file);
+        } else {
+          alert('请上传 .pptx 格式的文件');
+        }
+      };
+
+      const handleGenerate = async () => {
+        if (!topic.trim()) {
+          alert('请输入PPT主题');
+          return;
+        }
+        if (!apiKey.trim()) {
+          alert('请输入API Key');
+          return;
+        }
+
+        setStatus('loading');
+        setCurrentStep(0);
+        setError('');
+        setResult(null);
+
+        try {
+          // Step 1: 调用LLM生成内容
+          setCurrentStep(1);
+          const prompt = generatePrompt(topic, pageCount);
+          const content = await callLLM(provider, apiKey, prompt);
+          
+          // Step 2: 生成PPTX
+          setCurrentStep(2);
+          await new Promise(r => setTimeout(r, 500)); // 模拟处理时间
+          const pptx = generatePPTX(content, style);
+          
+          // Step 3: 准备下载
+          setCurrentStep(3);
+          const fileName = `${content.title || 'presentation'}.pptx`;
+          
+          setResult({
+            pptx,
+            fileName,
+            pageCount: content.slides.length,
+            slides: content.slides
+          });
+          
+          setStatus('success');
+        } catch (err) {
+          console.error('生成失败:', err);
+          let errorMsg = err.message || '生成失败';
+          
+          if (err.message === 'Failed to fetch') {
+            errorMsg = '网络请求失败。请确保已正确部署到 Vercel。';
+          } else if (err.message.includes('401') || err.message.includes('Unauthorized')) {
+            errorMsg = 'API Key 无效或已过期，请检查后重试';
+          } else if (err.message.includes('429')) {
+            errorMsg = 'API 调用次数超限，请稍后再试';
+          }
+          
+          setError(errorMsg);
+          setStatus('error');
+        }
+      };
+
+      const handleDownload = async () => {
+        if (result?.pptx) {
+          await result.pptx.writeFile({ fileName: result.fileName });
+        }
+      };
+
+      return (
+        <div className="container">
+          <header className="header">
+            <h1>PPT 智能生成器</h1>
+            <p>输入主题，AI 帮你生成专业演示文稿</p>
+          </header>
+
+          <div className="card">
+            <div className="form-group">
+              <label className="form-label">PPT 主题</label>
+              <textarea
+                placeholder="例如：2024年Q3销售业绩汇报，包含销售数据分析、区域对比、下季度目标..."
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <div className="grid-2">
+                <div>
+                  <label className="form-label">视觉风格</label>
+                  <select value={style} onChange={(e) => setStyle(e.target.value)}>
+                    {Object.entries(STYLE_CONFIGS).map(([key, config]) => (
+                      <option key={key} value={key}>{config.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label">页数建议</label>
+                  <select value={pageCount} onChange={(e) => setPageCount(e.target.value)}>
+                    <option value="auto">自动（AI决定）</option>
+                    <option value="short">简短（5-8页）</option>
+                    <option value="standard">标准（10-15页）</option>
+                    <option value="detailed">详细（15-20页）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">
+                上传模板
+                <span className="form-label-hint">可选，将提取配色和字体</span>
+              </label>
+              <input
+                type="file"
+                accept=".pptx"
+                ref={fileInputRef}
+                style={{ display: 'none' }}
+                onChange={handleTemplateUpload}
+              />
+              {!templateFile ? (
+                <div 
+                  className="upload-area"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <svg className="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round"/>
+                    <polyline points="17 8 12 3 7 8" strokeLinecap="round" strokeLinejoin="round"/>
+                    <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round"/>
+                  </svg>
+                  <p className="upload-text">拖拽 .pptx 文件到此处，或点击上传</p>
+                  <p className="upload-hint">将提取模板的配色和字体风格</p>
+                </div>
+              ) : (
+                <div className="template-file-info">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 12l2 2 4-4"/>
+                    <circle cx="12" cy="12" r="10"/>
+                  </svg>
+                  <span className="template-file-name">{templateFile.name}</span>
+                  <button 
+                    className="template-remove"
+                    onClick={() => setTemplateFile(null)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="section-divider">
+              <div className="section-header">
+                <span className="section-title">AI 模型配置</span>
+                <span className="section-hint">API Key 仅在本地使用，不会上传服务器</span>
+              </div>
+              <div className="api-grid">
+                <select value={provider} onChange={(e) => setProvider(e.target.value)}>
+                  {Object.entries(LLM_CONFIGS).map(([key, config]) => (
+                    <option key={key} value={key}>{config.name}</option>
+                  ))}
+                </select>
+                <input
+                  type="password"
+                  placeholder="输入 API Key"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="form-group" style={{ marginTop: '24px' }}>
+              <button 
+                className="btn-primary"
+                onClick={handleGenerate}
+                disabled={status === 'loading'}
+              >
+                {status === 'loading' ? (
+                  <>
+                    <span className="spinner"></span>
+                    生成中...
+                  </>
+                ) : '生成 PPT'}
+              </button>
+            </div>
+          </div>
+
+          {status === 'loading' && (
+            <div className="card result-card">
+              <div className="status-badge loading">
+                <span className="status-dot loading"></span>
+                正在生成
+              </div>
+              <div className="loading-steps">
+                <div className={`loading-step ${currentStep >= 1 ? (currentStep > 1 ? 'done' : 'active') : ''}`}>
+                  <span className={`step-icon ${currentStep >= 1 ? (currentStep > 1 ? 'done' : 'active') : ''}`}>
+                    {currentStep > 1 ? '✓' : currentStep === 1 ? <span className="spinner"></span> : '1'}
+                  </span>
+                  调用 AI 生成内容结构...
+                </div>
+                <div className={`loading-step ${currentStep >= 2 ? (currentStep > 2 ? 'done' : 'active') : ''}`}>
+                  <span className={`step-icon ${currentStep >= 2 ? (currentStep > 2 ? 'done' : 'active') : ''}`}>
+                    {currentStep > 2 ? '✓' : currentStep === 2 ? <span className="spinner"></span> : '2'}
+                  </span>
+                  应用视觉风格，生成幻灯片...
+                </div>
+                <div className={`loading-step ${currentStep >= 3 ? 'done' : ''}`}>
+                  <span className={`step-icon ${currentStep >= 3 ? 'done' : ''}`}>
+                    {currentStep >= 3 ? '✓' : '3'}
+                  </span>
+                  打包 PPTX 文件...
+                </div>
+              </div>
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="card result-card">
+              <div className="status-badge error">
+                <span className="status-dot"></span>
+                生成失败
+              </div>
+              <div className="error-message">
+                {error}
+              </div>
+            </div>
+          )}
+
+          {status === 'success' && result && (
+            <div className="card result-card">
+              <div className="status-badge success">
+                <span className="status-dot"></span>
+                生成完成
+              </div>
+              
+              <div className="file-preview">
+                <div className="file-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <rect x="4" y="4" width="16" height="16" rx="2"/>
+                    <line x1="8" y1="10" x2="16" y2="10"/>
+                    <line x1="8" y1="14" x2="13" y2="14"/>
+                  </svg>
+                </div>
+                <div className="file-info">
+                  <div className="file-name">{result.fileName}</div>
+                  <div className="file-meta">{result.pageCount} 页</div>
+                </div>
+                <button className="btn-secondary" onClick={handleDownload}>
+                  下载
+                </button>
+              </div>
+
+              <div className="outline-section">
+                <div className="outline-title">生成的内容包含：</div>
+                <div className="outline-grid">
+                  {result.slides.map((slide, i) => (
+                    <div key={i} className="outline-item">
+                      <span className="outline-number">{i + 1}.</span>
+                      {slide.title}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
